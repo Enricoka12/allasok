@@ -11,6 +11,7 @@ from supabase import create_client, Client
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+import certifi
 
 # ---------------------------------------------------------
 # Konfigurációk (ENV változókból)
@@ -47,6 +48,20 @@ USER_AGENTS = [
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.1 Safari/605.1.15",
     "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/113.0"
 ]
+
+
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+
+def build_ca_bundle():
+    with open(certifi.where(), "r") as f:
+        base = f.read()
+    with open(os.path.join(BASE, "munka_chain.pem"), "r") as f:
+        extra = f.read()
+    out = os.path.join(BASE, "ca_bundle.pem")
+    with open(out, "w") as f:
+        f.write(base + "\n" + extra)
+    return out
 
 # ---------------------------------------------------------
 # Email küldés
@@ -410,6 +425,7 @@ def create_search_url():
 # ---------------------------------------------------------
 def main():
     session = requests.Session()
+    session.verify = build_ca_bundle()
     if not login_and_search(session):
         return
 
